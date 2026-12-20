@@ -44,6 +44,10 @@ jobs:
         working-directory: sdk/python
         run: python -m pip install ruff==0.14.13 && python -m ruff check soroscan
 
+      - name: Type-check with mypy
+        working-directory: sdk/python
+        run: python -m pip install mypy && python -m mypy soroscan
+
       - name: Run unit tests
         working-directory: sdk/python
         run: |
