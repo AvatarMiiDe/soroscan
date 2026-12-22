@@ -55,7 +55,7 @@ impl CustomEventContract {
 
 ```bash
 cd soroscan_core
-cargo build --target wasm32-unknown-unknown --release
+cargo build --target wasm32v1-none --release
 ```
 
 ## Testing
@@ -129,7 +129,7 @@ The Python and TypeScript SDKs expose this as `get_contract_recent_events` and `
 
 ```bash
 soroban contract deploy \
-  --wasm target/wasm32-unknown-unknown/release/soroscan_core.wasm \
+  --wasm target/wasm32v1-none/release/soroscan_core.wasm \
   --source <YOUR_SECRET_KEY> \
   --rpc-url https://soroban-testnet.stellar.org \
   --network-passphrase "Test SDF Network ; September 2015"
