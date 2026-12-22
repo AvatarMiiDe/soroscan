@@ -23,6 +23,7 @@ from django_filters.rest_framework import DjangoFilterBackend
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import (
     extend_schema,
+    extend_schema_field,
     extend_schema_view,
     inline_serializer,
     OpenApiParameter,
@@ -1150,6 +1151,8 @@ class ContractInvocationViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         """Filter by contract and user ownership."""
+        if getattr(self, "swagger_fake_view", False):
+            return ContractInvocation.objects.none()
         contract_id = self.kwargs.get("contract_id")
         qs = ContractInvocation.objects.select_related("contract").filter(
             contract__owner=self.request.user
@@ -1220,6 +1223,8 @@ class AlertRuleViewSet(viewsets.ModelViewSet):
     filterset_fields = ["contract", "is_active", "action_type"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return AlertRule.objects.none()
         qs = AlertRule.objects.select_related("contract").order_by("-created_at")
         if self.request.user.is_staff:
             return qs
@@ -1454,6 +1459,9 @@ class WebhookSubscriptionViewSet(viewsets.ModelViewSet):
         )
 
     @extend_schema(responses=WebhookReplayJobSerializer)
+    @extend_schema(
+        parameters=[OpenApiParameter("job_id", str, OpenApiParameter.PATH, description="Replay job ID")],
+    )
     @action(detail=True, methods=["get"], url_path=r"replay/(?P<job_id>[^/.]+)")
     def replay_status(self, request, pk=None, job_id=None):
         """Return status for a webhook replay job (issue #1329)."""
@@ -1494,6 +1502,8 @@ class TeamViewSet(viewsets.ModelViewSet):
     ordering = ["name"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Team.objects.none()
         return Team.objects.filter(memberships__user=self.request.user).distinct()
 
     @extend_schema(
@@ -1553,6 +1563,8 @@ class APIKeyViewSet(viewsets.ModelViewSet):
     http_method_names = ["get", "post", "delete", "head", "options"]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return APIKey.objects.none()
         return APIKey.objects.filter(user=self.request.user).order_by("-created_at")
 
     def perform_create(self, serializer):
@@ -2462,11 +2474,9 @@ def event_type_statistics_view(request):
 
 
 @extend_schema(
+    request=None,
     parameters=[
-        inline_serializer(
-            name="RestoreArchiveParams",
-            fields={"batch_id": serializers.IntegerField()},
-        )
+        OpenApiParameter("batch_id", int, OpenApiParameter.QUERY, description="ID of the ArchivedEventBatch to restore"),
     ],
     responses={
         200: inline_serializer(
@@ -2744,6 +2754,7 @@ class DataDeletionRequestSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["status", "events_deleted", "error_message", "requested_at", "completed_at"]
 
+    @extend_schema_field(serializers.ListField(child=serializers.CharField()))
     def get_contract_ids(self, obj):
         return list(obj.contracts.values_list("contract_id", flat=True))
 
@@ -3252,6 +3263,8 @@ def schema_versions_view(request):
 @extend_schema(
     tags=["Contracts"],
     summary="Retrieve metadata for multiple contracts",
+    request=inline_serializer("BulkMetadataRequest", fields={"contract_ids": serializers.ListField(child=serializers.CharField())}),
+    responses={200: {"type": "object", "properties": {"results": {"type": "array"}, "missing": {"type": "array"}, "total_found": {"type": "integer"}, "total_missing": {"type": "integer"}}}},
 )
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
@@ -4005,7 +4018,7 @@ class AnalyticsViewSet(viewsets.ViewSet):
             OpenApiParameter("contract_id", str, required=False),
             OpenApiParameter("export_format", str, description="csv or json", default="json"),
         ],
-        responses={200: serializers.CharField()},
+        responses={200: {"type": "string", "description": "CSV or JSON export of analytics data"}},
     )
     @action(detail=False, methods=["get"], url_path="export",
             renderer_classes=[renderers.JSONRenderer, renderers.BrowsableAPIRenderer])
@@ -4259,6 +4272,11 @@ def celery_status_view(request):
         },
         status=status.HTTP_200_OK,
     )
+@extend_schema(
+    tags=["webhooks"],
+    summary="List dead-letter queue entries",
+    responses={200: DLQDeliveryLogSerializer(many=True)},
+)
 @api_view(["GET"])
 @permission_classes([IsAuthenticated])
 def dlq_list_view(request):
@@ -4357,6 +4375,8 @@ class DLQDeliveryLogViewSet(viewsets.ReadOnlyModelViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return WebhookDeliveryLog.objects.none()
         qs = (
             WebhookDeliveryLog.objects.filter(status=WebhookDeliveryLog.STATUS_DEAD_LETTER)
             .select_related("subscription__contract", "event")
