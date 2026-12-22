@@ -110,11 +110,15 @@ def _get_authenticated_user(info: Info):
     """Safely extract authenticated user from context."""
     if info.context is None:
         return None
-    if not hasattr(info.context, "request"):
-        return None
-    request = info.context.request
+    request = info.context.request if hasattr(info.context, "request") else None
+    if request is None and isinstance(info.context, dict):
+        request = info.context.get("request")
     if request is None:
         return None
+    if hasattr(request, "scope") and isinstance(request.scope, dict):
+        user = request.scope.get("user")
+        if user and getattr(user, "is_authenticated", False):
+            return user
     if not hasattr(request, "user"):
         return None
     user = request.user
@@ -1362,8 +1366,13 @@ class Subscription:
         # Resolve user from the WS scope
         scope = info.context.get("ws") if hasattr(info.context, "get") else None
         user = None
-        if scope and hasattr(scope, "user"):
-            user = scope.user
+        if scope:
+            if isinstance(scope, dict):
+                user = scope.get("user")
+            elif hasattr(scope, "scope") and isinstance(scope.scope, dict):
+                user = scope.scope.get("user")
+            elif hasattr(scope, "user"):
+                user = scope.user
         if user is None:
             # Fall back to HTTP request user
             user = _get_authenticated_user(info)
@@ -1454,7 +1463,10 @@ class Subscription:
                     # If event not found, skip this message
                     continue
                 except Exception:
-                    # Skip any other errors and continue listening
+                    logger.exception(
+                        "Failed to resolve contract event subscription message",
+                        extra={"contract_id": contract_id},
+                    )
                     continue
                     
         finally:
