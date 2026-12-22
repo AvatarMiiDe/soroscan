@@ -20,9 +20,13 @@ on:
       - "django-backend/soroscan/health.py"
       - ".github/workflows/failover-tests.yml"
 
+permissions:
+  contents: read
+
 jobs:
   validate-scenarios:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
@@ -47,6 +51,7 @@ jobs:
 
   django-failover:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
 
     services:
       postgres:
@@ -97,6 +102,7 @@ jobs:
 
   live-recovery-probes:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     needs: [validate-scenarios, django-failover]
 
     services:

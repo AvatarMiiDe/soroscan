@@ -12,9 +12,13 @@ on:
       - "tools/webhook-simulator/**"
       - ".github/workflows/webhook-simulator.yml"
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: tools/webhook-simulator
@@ -42,6 +46,7 @@ jobs:
 
   docker:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
