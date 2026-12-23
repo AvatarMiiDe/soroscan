@@ -19,6 +19,7 @@ spec:
     spec:
       serviceAccountName: soroscan
       automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
       initContainers:
         # Run migrations before starting the backend
         - name: migrate
@@ -91,6 +92,10 @@ spec:
             - "-"
             - --error-logfile
             - "-"
+          lifecycle:
+            preStop:
+              exec:
+                command: ["/bin/sh", "-c", "sleep 5"]
           workingDir: /app
           ports:
             - name: http

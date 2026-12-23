@@ -20,6 +20,8 @@ spec:
     spec:
       serviceAccountName: soroscan
       automountServiceAccountToken: false
+      # 360s covers the 300s backfill soft limit plus 60s for Celery shutdown and cleanup.
+      terminationGracePeriodSeconds: 360
       containers:
         - name: worker
           image: soroscan/backend:v1.0.0
@@ -81,6 +83,8 @@ spec:
     spec:
       serviceAccountName: soroscan
       automountServiceAccountToken: false
+      # 360s covers the 300s backfill soft limit plus 60s for Celery shutdown and cleanup.
+      terminationGracePeriodSeconds: 360
       containers:
         - name: worker
           image: soroscan/backend:v1.0.0
@@ -142,6 +146,8 @@ spec:
     spec:
       serviceAccountName: soroscan
       automountServiceAccountToken: false
+      # 360s covers the 300s backfill soft limit plus 60s for Celery shutdown and cleanup.
+      terminationGracePeriodSeconds: 360
       containers:
         - name: worker
           image: soroscan/backend:v1.0.0
@@ -203,6 +209,8 @@ spec:
     spec:
       serviceAccountName: soroscan
       automountServiceAccountToken: false
+      # 360s covers the 300s backfill soft limit plus 60s for Celery shutdown and cleanup.
+      terminationGracePeriodSeconds: 360
       containers:
         - name: worker-backfill
           image: soroscan/backend:v1.0.0
